@@ -37,7 +37,9 @@ function makeGuest(scene, kind) {
   const lapel = material(host || dancer ? "#ffe9af" : "#b84b75");
   const hat = material(host ? "#54365f" : "#fff0df", .44);
   const shoe = material("#20182a");
-  const eye = material("#241829");
+  const eye = material("#241829", .25);
+  const sparkle = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+  const blush = new THREE.MeshStandardMaterial({ color: "#ff7fa2", roughness: .8, transparent: true, opacity: .55 });
   const sphere = new THREE.SphereGeometry(1, 18, 13);
   const rounded = (parent, surface, x, y, z, sx, sy, sz) => {
     const shape = addMesh(parent, sphere, surface, x, y, z);
@@ -55,12 +57,16 @@ function makeGuest(scene, kind) {
   rounded(body, skin, -.252, 1.82, 0, .05, .078, .046);
   rounded(body, skin, .252, 1.82, 0, .05, .078, .046);
   for (const side of [-1, 1]) {
-    rounded(body, eye, side * .089, 1.855, .224, .024, .028, .018);
+    rounded(body, eye, side * .089, 1.855, .224, .03, .036, .02);
+    rounded(body, sparkle, side * .081, 1.867, .241, .009, .01, .006);
+    rounded(body, blush, side * .148, 1.79, .197, .046, .026, .02);
     rounded(body, host ? hair : lapel, side * .046, 1.713, .22, dancer ? .033 : .061, .018, .022);
     const bow = addMesh(body, new THREE.ConeGeometry(.104, .145, 3), lapel, side * .07, 1.47, .211);
     bow.rotation.z = side * Math.PI / 2;
   }
   rounded(body, lapel, 0, 1.46, .243, .046, .054, .031);
+  const smile = addMesh(body, new THREE.TorusGeometry(.05, .011, 6, 16, Math.PI), eye, 0, host ? 1.69 : 1.765, .228);
+  smile.rotation.z = Math.PI;
   for (const height of [1.07, 1.19, 1.31]) rounded(body, lapel, 0, height, .215, .026, .026, .017);
   if (host) {
     addMesh(body, cylinder(.306, .306, .043), hat, 0, 2.024);
@@ -136,7 +142,7 @@ export function createPartyAtmosphere(scene) {
   const stringMaterial = new THREE.LineBasicMaterial({ color: "#f6daf8", opacity: .61, transparent: true });
   const balloons = Array.from({ length: 11 }, () => {
     const surface = new THREE.MeshPhysicalMaterial({
-      color: "#ed8ebd", metalness: .17, roughness: .26, clearcoat: .8,
+      color: "#ed8ebd", metalness: .1, roughness: .3, clearcoat: .9, clearcoatRoughness: .12, sheen: .35, sheenColor: "#ffffff",
     });
     const node = new THREE.Group();
     group.add(node);
@@ -148,7 +154,7 @@ export function createPartyAtmosphere(scene) {
   });
   const decorations = new THREE.InstancedMesh(
     new THREE.BoxGeometry(.10, .225, .027),
-    new THREE.MeshStandardMaterial({ metalness: .28, roughness: .45, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ metalness: .75, roughness: .25, side: THREE.DoubleSide }),
     46,
   );
   decorations.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -160,7 +166,10 @@ export function createPartyAtmosphere(scene) {
 
   function setTheme(theme) {
     style = theme;
-    balloons.forEach(({ surface }, index) => surface.color.set(theme.colors[index % theme.colors.length]));
+    balloons.forEach(({ surface }, index) => {
+      surface.color.set(theme.colors[index % theme.colors.length]).offsetHSL(0, .18, -.12);
+      surface.sheenColor.set(theme.colors[(index + 1) % theme.colors.length]);
+    });
     for (let i = 0; i < decorations.count; i += 1) {
       decorations.setColorAt(i, new THREE.Color(theme.colors[(i + 1) % theme.colors.length]));
     }

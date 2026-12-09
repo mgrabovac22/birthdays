@@ -38,21 +38,30 @@ export function createGiftGame({ onOpenChange, chime, canAnimate }) {
   const reward = byId("gift-reward");
   const again = byId("gift-game-again");
   const opened = new Set();
+  const count = byId("gift-game-count");
+  let opening;
   let name = "";
   let seed = 0;
   let round = 0;
   let deck = giftDeck(name, seed);
 
-  function countGifts() {
-    byId("gift-game-count").textContent = `Otvoreno ${opened.size} / ${choices.length}`;
+  function countGifts(bump = false) {
+    count.textContent = `Otvoreno ${opened.size} / ${choices.length}`;
     again.hidden = opened.size < choices.length;
+    dialog.classList.toggle("is-complete", opened.size === choices.length);
+    count.classList.remove("is-bumped");
+    if (bump && canAnimate()) {
+      void count.offsetWidth;
+      count.classList.add("is-bumped");
+    }
   }
 
   function reset() {
+    clearTimeout(opening);
     opened.clear();
     deck = giftDeck(name, seed, round);
     choices.forEach((choice) => {
-      choice.classList.remove("is-open");
+      choice.classList.remove("is-open", "is-opening");
       choice.setAttribute("aria-pressed", "false");
     });
     confetti.replaceChildren();
@@ -62,41 +71,77 @@ export function createGiftGame({ onOpenChange, chime, canAnimate }) {
     countGifts();
   }
 
-  function scatter(choice) {
+  // Paper confetti with a real arc: it bursts up, slows, then tumbles down out of the panel.
+  function scatter(choice, amount = 56, rain = false) {
     if (!canAnimate()) return;
     const center = choice.getBoundingClientRect();
     const panel = confetti.getBoundingClientRect();
-    const palette = ["#fef0ba", "#fb88b3", "#b9aeff", "#76e5db", "#ffb477"];
-    confetti.replaceChildren();
-    for (let i = 0; i < 44; i += 1) {
+    const palette = ["#fef0ba", "#fb88b3", "#b9aeff", "#76e5db", "#ffb477", "#ffffff"];
+    const shapes = ["", "dot", "ribbon"];
+    while (confetti.childElementCount > 160) confetti.firstElementChild.remove();
+    for (let i = 0; i < amount; i += 1) {
       const spark = document.createElement("i");
-      const angle = i * 2.399;
-      const distance = 32 + Math.random() * 160;
-      spark.style.left = `${center.left - panel.left + center.width / 2}px`;
-      spark.style.top = `${center.top - panel.top + center.height * .39}px`;
+      const shape = shapes[i % 3];
+      if (shape) spark.className = shape;
+      const angle = rain ? Math.PI / 2 + (Math.random() - .5) * .6 : -Math.PI / 2 + (Math.random() - .5) * 2.6;
+      const power = rain ? 40 + Math.random() * 60 : 90 + Math.random() * 170;
+      const dx = Math.cos(angle) * power;
+      const dy = Math.sin(angle) * power;
+      const drift = (Math.random() - .5) * 120;
+      const fall = 220 + Math.random() * 260;
+      const spin = (Math.random() < .5 ? -1 : 1) * (360 + Math.random() * 720);
+      const flip = 180 + Math.random() * 540;
+      spark.style.left = rain ? `${Math.random() * panel.width}px` : `${center.left - panel.left + center.width / 2}px`;
+      spark.style.top = rain ? "-20px" : `${center.top - panel.top + center.height * .39}px`;
       spark.style.setProperty("--bit", palette[i % palette.length]);
-      spark.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
-      spark.style.setProperty("--dy", `${Math.sin(angle) * distance - 55}px`);
-      spark.style.setProperty("--spin", `${i * 67}deg`);
-      spark.addEventListener("animationend", () => spark.remove(), { once: true });
+      const flight = spark.animate([
+        { transform: "translate(-50%, -50%) rotate(0deg) rotateX(0deg) scale(.4)", opacity: 1, easing: "cubic-bezier(.15, .75, .35, 1)" },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${spin * .4}deg) rotateX(${flip * .4}deg) scale(1)`, opacity: 1, offset: .3, easing: "cubic-bezier(.45, 0, .85, .55)" },
+        { transform: `translate(calc(-50% + ${dx + drift}px), calc(-50% + ${dy + fall}px)) rotate(${spin}deg) rotateX(${flip}deg) scale(.85)`, opacity: 0 },
+      ], { duration: 1500 + Math.random() * 900, delay: rain ? Math.random() * 500 : Math.random() * 80, fill: "both" });
+      flight.finished.then(() => spark.remove(), () => spark.remove());
       confetti.append(spark);
     }
   }
 
-  choices.forEach((choice, index) => choice.addEventListener("click", () => {
-    const firstVisit = !opened.has(index);
-    opened.add(index);
-    choice.classList.add("is-open");
-    choices.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  function reveal(index) {
     const [title, text] = deck[index];
     byId("gift-reward-title").textContent = title;
     byId("gift-reward-message").textContent = text;
     reward.hidden = false;
-    countGifts();
-    if (firstVisit) {
-      scatter(choice);
-      chime(opened.size === choices.length ? "reveal" : "spark");
+    reward.classList.remove("is-shown");
+    if (canAnimate()) {
+      void reward.offsetWidth;
+      reward.classList.add("is-shown");
     }
+  }
+
+  choices.forEach((choice, index) => choice.addEventListener("click", () => {
+    if (choice.classList.contains("is-opening")) return;
+    const firstVisit = !opened.has(index);
+    choices.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    if (!firstVisit) {
+      reveal(index);
+      return;
+    }
+    const unwrap = () => {
+      choice.classList.remove("is-opening");
+      opened.add(index);
+      choice.classList.add("is-open");
+      reveal(index);
+      countGifts(true);
+      scatter(choice);
+      const complete = opened.size === choices.length;
+      if (complete) setTimeout(() => scatter(choice, 70, true), 260);
+      chime(complete ? "reveal" : "spark");
+    };
+    if (!canAnimate()) {
+      unwrap();
+      return;
+    }
+    choice.classList.add("is-opening");
+    chime("step", index + 1);
+    opening = setTimeout(unwrap, 430);
   }));
 
   launch.addEventListener("click", () => {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { glowSprite, glowTexture, makeFlame, outputChunk } from "./glow.js";
 import { randomFrom } from "./themes.js";
 
 const fullTurn = 2 * Math.PI;
@@ -28,48 +29,25 @@ function makeCandle(scene) {
   group.add(wick);
 
   const flame = new THREE.Group();
-  flame.position.y = .73;
-  const bulb = new THREE.SphereGeometry(1, 23, 17);
-  const outer = new THREE.Mesh(bulb, new THREE.MeshBasicMaterial({ color: "#ff9b63" }));
-  outer.position.y = .22;
-  outer.scale.set(.19, .32, .14);
-  const center = new THREE.Mesh(bulb, new THREE.MeshBasicMaterial({ color: "#fff2b8" }));
-  center.position.set(0, .165, .097);
-  center.scale.set(.125, .239, .095);
-  flame.add(outer, center);
+  flame.position.y = .7;
+  const fire = makeFlame(.62, .17);
+  flame.add(fire.group);
   group.add(flame);
 
-  const light = new THREE.PointLight("#ffb06d", 6, 4.9);
-  light.position.y = 1.02;
-  group.add(light);
-  const haloMaterial = new THREE.ShaderMaterial({
-    uniforms: { strength: { value: .45 }, tint: { value: new THREE.Color("#f89160") } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `
-      varying vec2 pixel;
-      void main() {
-        pixel = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: `
-      varying vec2 pixel;
-      uniform float strength;
-      uniform vec3 tint;
-      void main() {
-        float opacity = pow(max(0., 1. - length(pixel - .5) * 2.), 2.);
-        gl_FragColor = vec4(tint, opacity * strength);
-      }`,
-  });
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), haloMaterial);
-  halo.position.set(0, .95, -.2);
+  // The light stays in the scene so toggling the candle never changes the shader light count.
+  const light = new THREE.PointLight("#ffb06d", 0, 4.9);
+  const lightOffset = new THREE.Vector3(0, 1.02, 0);
+  scene.add(light);
+  const halo = glowSprite("#f89160", 4.2, .9);
+  halo.position.set(0, .98, -.2);
   group.add(halo);
 
-  const smokeShape = new THREE.RingGeometry(.72, 1, 27);
-  const smoke = Array.from({ length: 7 }, () => {
-    const material = new THREE.MeshBasicMaterial({
-      color: "#f7d4ff", transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  // Soft wisps rather than rings, so the smoke curls up like the real thing.
+  const smoke = Array.from({ length: 11 }, () => {
+    const material = new THREE.SpriteMaterial({
+      map: glowTexture(), color: "#e6d3f2", transparent: true, depthWrite: false,
     });
-    const puff = new THREE.Mesh(smokeShape, material);
+    const puff = new THREE.Sprite(material);
     group.add(puff);
     return puff;
   });
@@ -84,6 +62,7 @@ function makeCandle(scene) {
 
   function render(time, visible, extinguishing, paused) {
     group.visible = visible;
+    light.intensity = 0;
     if (!visible) return;
     const isLit = extinguishing < 0;
     const burn = isLit ? 1 : paused ? 0 : Math.max(0, 1 - extinguishing / .27);
@@ -91,19 +70,22 @@ function makeCandle(scene) {
     group.rotation.y = .23 * Math.sin(time * .8);
     flame.visible = burn > 0;
     flame.scale.set(burn, burn * flicker, burn);
-    flame.rotation.z = burn === 1 ? .12 * Math.sin(time * 9) : .8 * (1 - burn);
-    haloMaterial.uniforms.strength.value = burn * flicker * .7;
+    flame.rotation.z = burn === 1 ? .05 * Math.sin(time * 9) : .8 * (1 - burn);
+    halo.visible = burn > 0;
+    halo.material.opacity = burn * flicker * .8;
     light.intensity = burn * flicker * 6;
 
     smoke.forEach((puff, i) => {
-      const age = extinguishing - i * .08;
-      puff.visible = !paused && !isLit && age >= 0 && age < 1.17;
+      const age = extinguishing - i * .1;
+      const life = 1.9;
+      puff.visible = !paused && !isLit && age >= 0 && age < life;
       if (!puff.visible) return;
-      const growth = age / 1.17;
-      puff.position.set(.38 * growth + Math.sin(growth * 11 + i) * .17, .81 + 1.3 * growth, .11);
-      puff.scale.setScalar((.05 + .31 * growth) * (1 + i * .065));
-      puff.rotation.set(.7 + age, -.6 + age, i * .7);
-      puff.material.opacity = .54 * (1 - growth);
+      const growth = age / life;
+      const curl = Math.sin(growth * 7.5 + i * .9) * (.08 + .32 * growth);
+      puff.position.set(curl + .22 * growth, .78 + 2.1 * growth, .12);
+      puff.scale.setScalar(.28 + 1.25 * growth);
+      puff.material.rotation = i * .7 + age * .8;
+      puff.material.opacity = .62 * Math.min(1, age * 6) * (1 - growth) ** 1.6;
     });
   }
   return {
@@ -112,6 +94,7 @@ function makeCandle(scene) {
     place(anchor, scale) {
       group.position.copy(anchor);
       group.scale.setScalar(scale);
+      light.position.copy(lightOffset).multiplyScalar(scale).add(anchor);
     },
   };
 }
@@ -136,12 +119,13 @@ function makeMeteors(scene) {
         uniform float opacity;
         void main() {
           float beam = pow(max(0., 1. - 2. * abs(pixel.y - .5)), 2.8);
-          float trail = pow(pixel.x, 2.4);
-          gl_FragColor = vec4(tint, opacity * trail * beam);
+          float trail = pow(clamp(pixel.x, 0., 1.), 2.4);
+          gl_FragColor = vec4(tint * 2.2, clamp(opacity * trail * beam, 0., 1.));
+          ${outputChunk}
         }`,
     });
     const meteor = new THREE.Group();
-    const flare = new THREE.Mesh(head, new THREE.MeshBasicMaterial({ color: "#ffeada" }));
+    const flare = new THREE.Mesh(head, new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffeada").multiplyScalar(3) }));
     const beam = new THREE.Mesh(tail, material);
     meteor.add(flare, beam);
     group.add(meteor);
@@ -171,7 +155,7 @@ function makeMeteors(scene) {
         speed: 4.3 + rng() * 4.5,
       };
       storm.lastEnd = Math.max(storm.lastEnd, delay + duration);
-      streak.material.uniforms.tint.value.set(theme.colors[i % theme.colors.length]).convertLinearToSRGB();
+      streak.material.uniforms.tint.value.set(theme.colors[i % theme.colors.length]);
     });
   }
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { outputChunk } from "./glow.js";
 
 const smooth = (from, to, time) => THREE.MathUtils.smoothstep(time, from, to);
 const lerp = THREE.MathUtils.lerp;
@@ -8,7 +9,28 @@ export function createNameMarquee(scene) {
   const context = canvas.getContext("2d");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const front = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .19, toneMapped: false });
+  const sweep = { value: -1 };
+  const front = new THREE.ShaderMaterial({
+    uniforms: { map: { value: texture }, uSweep: sweep },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform float uSweep;
+      varying vec2 vUv;
+      void main() {
+        vec4 texel = texture2D(map, vUv);
+        if (texel.a < .19) discard;
+        float band = smoothstep(.11, 0., abs(vUv.x + (vUv.y - .5) * .45 - uSweep));
+        float rim = smoothstep(.75, .2, texel.a);
+        gl_FragColor = vec4(texel.rgb * .94 + band * vec3(1., .9, .75) * 1.7, 1.);
+        ${outputChunk}
+      }`,
+  });
   const sides = new THREE.MeshBasicMaterial({ map: texture, color: "#b14681", alphaTest: .19, toneMapped: false });
   const plane = new THREE.PlaneGeometry(1, 1);
   const object = new THREE.Group();
@@ -86,6 +108,7 @@ export function createNameMarquee(scene) {
     const stretch = (.23 + entry * .77 + .13 * Math.sin(entry * Math.PI)) * (1 - .90 * fade) * depth;
     object.scale.set(maxWidth * stretch, maxWidth / aspect * stretch, .65 + .47 * entry);
     object.rotation.set(-.33 + entry * .25, .46 * (1 - entry) + .07 * Math.sin(time * 2.5), -.16 * (1 - entry));
+    sweep.value = -.3 + ((time - 1.9) % 2.4) / 2.4 * 1.9;
   }
 
   return { set, render };

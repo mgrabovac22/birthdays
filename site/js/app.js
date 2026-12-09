@@ -17,6 +17,9 @@ const steps = byId("screen-steps");
 const progress = byId("screen-progress");
 const transition = byId("scene-transition");
 const nameReveal = byId("name-reveal");
+const sceneName = byId("scene-name");
+const cursorGlow = byId("cursor-glow");
+const introCurtain = byId("intro-curtain");
 const genericMessage = message.textContent;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const dateFormat = new Intl.DateTimeFormat("hr-HR", {
@@ -30,8 +33,6 @@ let theme;
 let dailyTheme;
 let screenIndex = 0;
 let progressAnimation;
-let transitionAnimation;
-let greetingTransition;
 let director;
 let day;
 let dateTimer;
@@ -45,6 +46,9 @@ let playingSound = false;
 let lastChime = -Infinity;
 let brush;
 let dragged = false;
+let lastBoom = -Infinity;
+let noise;
+let glowFrame = 0;
 const playground = createPlayground({ stage, chime: playChime, scatterFallback });
 const screenCycle = createScreenCycle(renderCycle);
 const giftGame = createGiftGame({
@@ -57,6 +61,69 @@ const giftGame = createGiftGame({
   chime: playChime,
   canAnimate: () => !paused,
 });
+// Letters and words become separate spans so the greeting can animate in; the h1 keeps a plain copy for screen readers.
+function splitLetters(root) {
+  let index = 0;
+  const walk = (node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        if (child.tagName !== "BR") walk(child);
+        continue;
+      }
+      if (child.nodeType !== Node.TEXT_NODE) continue;
+      const fragment = document.createDocumentFragment();
+      for (const part of child.textContent.split(/(\s+)/)) {
+        if (!part) continue;
+        if (!part.trim()) {
+          fragment.append(part);
+          continue;
+        }
+        const word = document.createElement("span");
+        word.className = "word";
+        for (const character of part) {
+          const letter = document.createElement("span");
+          letter.className = "ch";
+          letter.textContent = character;
+          letter.style.setProperty("--i", String(index++));
+          word.append(letter);
+        }
+        fragment.append(word);
+      }
+      child.replaceWith(fragment);
+    }
+  };
+  walk(root);
+}
+
+function setMessage(text) {
+  let index = 0;
+  message.replaceChildren(...text.split(/(\s+)/).filter(Boolean).map((part) => {
+    if (!part.trim()) return document.createTextNode(part);
+    const word = document.createElement("span");
+    word.className = "w";
+    word.textContent = part;
+    word.style.setProperty("--i", String(Math.min(index++, 48)));
+    return word;
+  }));
+}
+
+function replayEntrance() {
+  greeting.classList.remove("is-revealing");
+  if (paused) return;
+  void greeting.offsetWidth;
+  greeting.classList.add("is-revealing");
+}
+
+function playTransition() {
+  transition.classList.remove("is-playing");
+  if (paused) return;
+  void transition.offsetWidth;
+  transition.classList.add("is-playing");
+}
+
+splitLetters(byId("title-art"));
+setMessage(genericMessage);
+
 steps.replaceChildren(...birthdayScreens.map((screen, index) => {
   const button = document.createElement("button");
   button.type = "button";
@@ -79,7 +146,9 @@ function applyScreenTheme() {
   stage.style.setProperty("--wide-figure-y", `${50 - theme.wide[1] * 50}%`);
   stage.style.setProperty("--narrow-figure-x", `${50 + theme.narrow[0] * 50}%`);
   stage.style.setProperty("--narrow-figure-y", `${50 - theme.narrow[1] * 50}%`);
-  byId("scene-name").textContent = theme.name;
+  const caption = document.createElement("span");
+  caption.textContent = theme.name;
+  sceneName.replaceChildren(caption);
   byId("fallback-symbol").textContent = theme.symbol;
   byId("screen-counter").textContent = `${screenIndex + 1} / ${birthdayScreens.length}`;
   [...steps.children].forEach((button, index) => button.setAttribute("aria-current", index === screenIndex ? "step" : "false"));
@@ -99,18 +168,8 @@ function renderCycle({ index, remaining, playing }) {
   }
   if (index === screenIndex || !dailyTheme) return;
   screenIndex = index;
-  if (!paused) {
-    transitionAnimation?.cancel();
-    transitionAnimation = transition.animate([
-      { opacity: .7, transform: "scale(1.13)" },
-      { opacity: 0, transform: "scale(1)" },
-    ], { duration: 780, easing: "ease-out" });
-    greetingTransition?.cancel();
-    greetingTransition = greeting.animate(
-      [{ opacity: .2, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 590, easing: "ease-out" },
-    );
-  }
+  playTransition();
+  replayEntrance();
   applyScreenTheme();
   reveal();
 }
@@ -123,8 +182,9 @@ function setMotion(value) {
   motion.setAttribute("aria-label", motion.title);
   motion.textContent = paused ? "Nastavi" : "Pauza";
   if (paused) {
-    transitionAnimation?.cancel();
-    greetingTransition?.cancel();
+    transition.classList.remove("is-playing");
+    greeting.classList.remove("is-revealing");
+    introCurtain?.remove();
     stage.style.setProperty("--pan-x", "0px");
     stage.style.setProperty("--pan-y", "0px");
     byId("fallback-sparkles").replaceChildren();
@@ -137,6 +197,32 @@ function setMotion(value) {
 
 function syncScreenPlayback() {
   screenCycle.setPlaying(currentDesign !== undefined && !paused && !gameOpen && !document.hidden);
+}
+
+function playBoom() {
+  if (!playingSound || audio?.state !== "running") return;
+  const start = audio.currentTime;
+  if (start - lastBoom < .16) return;
+  lastBoom = start;
+  if (!noise) {
+    noise = audio.createBuffer(1, audio.sampleRate * .9, audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+  }
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const envelope = audio.createGain();
+  source.buffer = noise;
+  source.playbackRate.value = .6 + Math.random() * .5;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1800, start);
+  filter.frequency.exponentialRampToValueAtTime(140, start + .5);
+  envelope.gain.setValueAtTime(.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(.22, start + .012);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + .85);
+  source.connect(filter).connect(envelope).connect(audioGain);
+  source.start(start);
+  source.stop(start + .9);
 }
 
 function playChime(kind, step) {
@@ -214,14 +300,13 @@ function showGreeting(index) {
   const seed = card ? hashText(JSON.stringify([card.name, card.message])) : theme.seed;
   recipient.hidden = !card;
   recipient.textContent = card?.name ?? "";
-  message.textContent = card?.message ?? genericMessage;
+  setMessage(card?.message ?? genericMessage);
   giftGame.setGreeting(card?.name ?? "", seed);
   byId("greeting-label").textContent = card ? "DANAS SLAVIMO" : "ROĐENDANSKA ČESTITKA";
   [...celebrants.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   if (currentDesign === seed) return;
   currentDesign = seed;
-  greeting.classList.remove("is-revealing");
-  requestAnimationFrame(() => greeting.classList.add("is-revealing"));
+  replayEntrance();
   reveal();
   syncScreenPlayback();
 }
@@ -344,6 +429,14 @@ trigger.addEventListener("pointermove", (event) => {
     }
   }
   if (event.pointerType === "touch") return;
+  const bounds = stage.getBoundingClientRect();
+  const glowX = event.clientX - bounds.left;
+  const glowY = event.clientY - bounds.top;
+  cancelAnimationFrame(glowFrame);
+  glowFrame = requestAnimationFrame(() => {
+    cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+    stage.classList.add("has-pointer");
+  });
   stage.style.setProperty("--pan-x", `${x * -10}px`);
   stage.style.setProperty("--pan-y", `${y * 9}px`);
   director?.aim(x, y);
@@ -359,6 +452,7 @@ trigger.addEventListener("lostpointercapture", (event) => {
   if (brush?.id === event.pointerId) brush = undefined;
 });
 trigger.addEventListener("pointerleave", () => {
+  stage.classList.remove("has-pointer");
   stage.style.setProperty("--pan-x", "0px");
   stage.style.setProperty("--pan-y", "0px");
   director?.aim(0, 0);
@@ -375,6 +469,23 @@ trigger.addEventListener("click", (event) => {
 byId("replay").addEventListener("click", () => {
   screenCycle.select(screenIndex);
   reveal();
+});
+
+// A soft light ripple from the press point on every control.
+document.addEventListener("pointerdown", (event) => {
+  const control = event.target.closest?.(".sky-action, .game-launch, .screen-steps button, .celebrants button, .wish-button, .game-close, .game-again, .gift-choice");
+  if (!control || paused) return;
+  const bounds = control.getBoundingClientRect();
+  const ripple = document.createElement("i");
+  ripple.className = "ripple";
+  ripple.setAttribute("aria-hidden", "true");
+  ripple.style.left = `${event.clientX - bounds.left}px`;
+  ripple.style.top = `${event.clientY - bounds.top}px`;
+  ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+  control.append(ripple);
+});
+introCurtain?.addEventListener("animationend", (event) => {
+  if (event.target === introCurtain) introCurtain.remove();
 });
 
 window.addEventListener("pagehide", () => {
@@ -401,6 +512,7 @@ import("./scene.js").then(({ createScene }) => {
     theme,
     paused: paused || gameOpen,
     availability: (available) => stage.classList.toggle("has-webgl", available),
+    onFirework: playBoom,
   });
   playground.setDirector(director);
   if (currentDesign !== undefined) director.reveal(currentDesign, recipient.textContent);

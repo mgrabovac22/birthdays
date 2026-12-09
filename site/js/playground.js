@@ -85,6 +85,7 @@ export function createPlayground({ stage, chime, scatterFallback }) {
     const screenY = 1 - 2 * (fieldBounds.top - view.top + y * fieldBounds.height) / view.height;
     collected += 1;
     updateTrace();
+    if (collected > 1 && !paused) links.lastElementChild?.classList.add("is-new");
     if (collected === stars.length) {
       celebrate(screenX, screenY);
       chime("reveal");

@@ -25,6 +25,7 @@
       <div class="name-reveal" id="name-reveal" aria-hidden="true"></div>
       <button class="stage-trigger" id="stage-trigger" type="button" aria-label="Rasprši zvjezdanu prašinu"></button>
       <div class="stage-shade" aria-hidden="true"></div>
+      <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
 
       <header class="stage-header">
         <p class="welcome-line">Dobro došli na slavlje!</p>
@@ -33,7 +34,7 @@
 
       <article class="greeting" id="greeting" aria-labelledby="greeting-title">
         <p class="eyebrow"><span aria-hidden="true">✦</span> <span id="greeting-label">ROĐENDANSKA ČESTITKA</span></p>
-        <h1 id="greeting-title">Sretan<br> <em>rođendan!</em></h1>
+        <h1 id="greeting-title"><span class="sr-only">Sretan rođendan!</span><span class="title-art" id="title-art" aria-hidden="true">Sretan<br> <em>rođendan!</em></span></h1>
         <div class="greeting-copy" aria-live="polite">
           <p class="recipient" id="recipient" hidden></p>
           <p class="message" id="message">Neka ti današnji dan donese nešto lijepo za pamćenje i barem jednu želju koja će se ispuniti.</p>
@@ -53,7 +54,7 @@
       <footer class="stage-footer">
         <div class="sky-caption">
           <span class="caption-label" id="screen-counter">1 / 5</span>
-          <h2 id="scene-name">Zvjezdana kuverta</h2>
+          <h2 id="scene-name"><span>Zvjezdana kuverta</span></h2>
           <p class="interaction-hint"><span aria-hidden="true">✧</span> Dodirni nebo ili povuci za zvjezdanu prašinu.</p>
           <button class="game-launch" id="gift-game-open" type="button" aria-haspopup="dialog"><span aria-hidden="true">🎁</span> Uđi u igru</button>
         </div>
@@ -73,6 +74,7 @@
           </div>
         </section>
       </footer>
+      <div class="intro-curtain" id="intro-curtain" aria-hidden="true"><span>✦</span></div>
     </main>
     <dialog class="gift-game" id="gift-game" aria-labelledby="gift-game-title" aria-describedby="gift-game-intro">
       <div class="game-panel">
