@@ -157,3 +157,12 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Generated masked gift images (created by npm run prepare:gifts)
+site/gifts/m/
+
+# Generated gift-platform data (recreated by npm run prepare:gifts)
+site/gifts/api/quiz.json
+site/gifts/api/_meta.json
+site/gifts/quiz.public.json
+site/gifts/map.admin.json

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#100e16">
+    <title>Mapa poklona</title>
+    <link rel="stylesheet" href="./gifts.css">
+    <script type="module" src="./admin.js"></script>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span></div>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">skriveni kutak</p>
+        <h1>Mapa poklona</h1>
+        <p class="sub" id="gate-info">Ovaj preglednik vidi samo ti.</p>
+      </header>
+
+      <section class="card" id="gate">
+        <label for="key-input" class="q-kicker">Lozinka</label>
+        <input id="key-input" type="password" class="key-input" autocomplete="off" spellcheck="false">
+        <p class="hint" id="gate-msg">Unesi ključ za prikaz klasifikacije.</p>
+        <button class="btn primary" id="unlock" type="button">Otvori mapu</button>
+      </section>
+
+      <section class="card hidden" id="admin-panel">
+        <div class="admin-top">
+          <p class="q-kicker" id="summary"></p>
+          <button class="btn ghost" id="lock" type="button">Zaključaj</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="search" class="key-input" placeholder="Pretraži opciju, kod ili tag">
+          <label class="check"><input type="checkbox" id="only-combos"> Samo combo</label>
+          <button class="btn ghost" id="export" type="button">Izvezi JSON</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Kod</th><th>Poklon</th><th>Tip</th><th>Karakteristike</th><th>Slika</th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="tiny" id="admin-note">Slike su u maskiranom direktoriju i uobičajeno se ne prikazuju u kvizu.</p>
+      </section>
+    </main>
+  </body>
+</html>

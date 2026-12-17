@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#1a1220">
+    <title>Mali kviz iznenađenja</title>
+    <link rel="stylesheet" href="./gifts.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true">
+      <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+    </div>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">mali trenutak za tebe</p>
+        <h1 id="title">Mali kviz iznenađenja</h1>
+        <p class="sub" id="subtitle">Par opuštenih pitanja — na kraju te čeka tvoja misteriozna opcija.</p>
+      </header>
+
+      <section class="card" id="quiz-card" aria-live="polite">
+        <div class="progress-row">
+          <span class="progress-label" id="progress-label">Pitanje 1</span>
+          <div class="progress-track" aria-hidden="true"><span class="progress-bar" id="progress-bar"></span></div>
+        </div>
+
+        <div id="question-wrap">
+          <p class="q-kicker" id="q-kicker">Odaberi ono što ti je najbliže</p>
+          <h2 class="question" id="question-text"></h2>
+          <div class="options" id="options" role="radiogroup" aria-label="Odgovori"></div>
+        </div>
+
+        <div class="nav">
+          <button class="btn ghost" id="back-btn" type="button">Natrag</button>
+          <button class="btn primary" id="next-btn" type="button">Dalje</button>
+        </div>
+        <p class="hint" id="hint">Odgovori onako kako osjećaš — nema krivih izbora.</p>
+      </section>
+
+      <section class="card result hidden" id="result-card" aria-live="polite">
+        <p class="eyebrow">tvoj rezultat</p>
+        <div class="reveal-mark" aria-hidden="true">✦</div>
+        <h2 class="result-title">Tvoja misteriozna opcija je...</h2>
+        <div class="mystery-badge" id="mystery-badge">Mystery ?</div>
+        <p class="result-text">Zapamti ovu opciju i javi mi koju si dobila. Iznenađenje ostaje tajna do pravog trenutka.</p>
+        <div class="result-actions">
+          <button class="btn primary" id="copy-btn" type="button">Kopiraj rezultat</button>
+          <button class="btn ghost" id="restart-btn" type="button">Ponovi kviz</button>
+        </div>
+        <p class="tiny" id="copy-status" role="status"></p>
+      </section>
+
+      <footer class="foot">
+        <span>napravljeno s malo mašte</span>
+      </footer>
+    </main>
+  </body>
+</html>

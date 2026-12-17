@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "adminKey": "POSTAVI-GIFT_ADMIN-KEY-LOKALNO",
+  "title": "Mali kviz iznenađenja",
+  "subtitle": "Par opuštenih pitanja — na kraju te čeka tvoja misteriozna opcija. Nema krivih odgovora.",
+  "gifts": [
+    {
+      "id": "g1",
+      "file": "Boots_best_option_brown.png",
+      "label": "Smeđe čizme (klasični izbor)",
+      "combo": false,
+      "mysteryCode": "Mystery A",
+      "tags": { "stil": "klasicno", "prilika": "svakidan", "boja": "zemljani", "odvaznost": "sigurno", "osjecaj": "udobno", "energija": "mirno" }
+    },
+    {
+      "id": "g2",
+      "file": "Brown_boots_shortheels_fancy.png",
+      "label": "Smeđe gležnjače na malu petu (elegantno)",
+      "combo": false,
+      "mysteryCode": "Mystery B",
+      "tags": { "stil": "elegantno", "prilika": "posebno", "boja": "zemljani", "odvaznost": "srednje", "osjecaj": "dotjerano", "energija": "mirno" }
+    },
+    {
+      "id": "g3",
+      "file": "Calvin_Klein_sneakers_skin_tone.png",
+      "label": "Calvin Klein tenisice (nude ton)",
+      "combo": false,
+      "mysteryCode": "Mystery C",
+      "tags": { "stil": "sportsko", "prilika": "svakidan", "boja": "svijetli", "odvaznost": "sigurno", "osjecaj": "lagano", "energija": "svjeze" }
+    },
+    {
+      "id": "g4",
+      "file": "Cawboy_boots_leathercolor.png",
+      "label": "Kaubojske čizme (kožna boja)",
+      "combo": false,
+      "mysteryCode": "Mystery D",
+      "tags": { "stil": "odvazno", "prilika": "iznenađenje", "boja": "zemljani", "odvaznost": "hrabro", "osjecaj": "posebno", "energija": "razigrano" }
+    },
+    {
+      "id": "g5",
+      "file": "High_brown_boots_heels_fancy.png",
+      "label": "Visoke smeđe čizme na petu (glam)",
+      "combo": false,
+      "mysteryCode": "Mystery E",
+      "tags": { "stil": "glam", "prilika": "posebno", "boja": "zemljani", "odvaznost": "hrabro", "osjecaj": "dotjerano", "energija": "razigrano" }
+    },
+    {
+      "id": "g6",
+      "file": "Sneakers_polo_combo_1.png",
+      "label": "Polo tenisice combo",
+      "combo": true,
+      "mysteryCode": "Mystery F",
+      "tags": { "stil": "sportsko", "prilika": "svakidan", "boja": "mix", "odvaznost": "sigurno", "osjecaj": "lagano", "energija": "svjeze" }
+    },
+    {
+      "id": "g7",
+      "file": "Vest_combo_1.png",
+      "label": "Prsluk combo",
+      "combo": true,
+      "mysteryCode": "Mystery G",
+      "tags": { "stil": "slojevito", "prilika": "svakidan", "boja": "neutralno", "odvaznost": "srednje", "osjecaj": "udobno", "energija": "mirno" }
+    }
+  ]
+}

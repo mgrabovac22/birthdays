@@ -301,6 +301,7 @@ button:focus-visible { outline: 2px solid #ffe2ad; outline-offset: 4px; }
 }
 
 .game-launch span { font-size: 1.06rem; }
+.quiz-link { text-decoration: none; margin-left: 8px; background: linear-gradient(143deg, #f4e6ff, #d9c7ff 62%, #ffc9e0); }
 .screen-picker { align-self: end; pointer-events: none; }
 .screen-steps { display: flex; gap: 5px; }
 .screen-steps button {
