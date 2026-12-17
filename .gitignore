@@ -166,3 +166,6 @@ site/gifts/api/quiz.json
 site/gifts/api/_meta.json
 site/gifts/quiz.public.json
 site/gifts/map.admin.json
+
+# Local gift-quiz instructions
+UPUTE_POKLONI.md
