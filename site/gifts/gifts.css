@@ -254,6 +254,28 @@ h1 {
 .tag { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.07); color: #f3e2dc; }
 .tag b { color: #ffd8bd; font-weight: 600; }
 .tiny-btn { padding: 8px 14px; font-size: 13px; }
+.combo-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.combo-item { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: rgba(255, 214, 190, .16); border: 1px solid rgba(255, 214, 190, .28); color: #ffe2cc; }
+
+.image-dialog {
+  width: min(96vw, 1000px);
+  max-width: 96vw;
+  max-height: 92vh;
+  padding: 18px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 18px;
+  background: #17101d;
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+}
+.image-dialog::backdrop { background: rgba(8, 5, 11, .78); backdrop-filter: blur(4px); }
+.image-dialog img { display: block; max-width: 100%; max-height: 76vh; margin: 0 auto; border-radius: 12px; }
+.dialog-close {
+  position: absolute; top: 10px; right: 12px;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.preview-caption { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
 
 .foot {
   text-align: center;

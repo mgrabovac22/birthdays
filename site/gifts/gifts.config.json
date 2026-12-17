@@ -47,16 +47,18 @@
     {
       "id": "g6",
       "file": "Sneakers_polo_combo_1.png",
-      "label": "Polo tenisice combo",
+      "label": "Tenisice + polo majica",
       "combo": true,
+      "items": ["tenisice", "polo majica"],
       "mysteryCode": "Mystery F",
       "tags": { "stil": "sportsko", "prilika": "svakidan", "boja": "mix", "odvaznost": "sigurno", "osjecaj": "lagano", "energija": "svjeze" }
     },
     {
       "id": "g7",
       "file": "Vest_combo_1.png",
-      "label": "Prsluk combo",
+      "label": "Prsluk + drugi dio kompleta",
       "combo": true,
+      "items": ["prsluk", "drugi dio kompleta"],
       "mysteryCode": "Mystery G",
       "tags": { "stil": "slojevito", "prilika": "svakidan", "boja": "neutralno", "odvaznost": "srednje", "osjecaj": "udobno", "energija": "mirno" }
     }

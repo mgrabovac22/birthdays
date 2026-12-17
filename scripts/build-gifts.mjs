@@ -122,6 +122,7 @@ for (const g of cfg.gifts) {
     id: g.id,
     mysteryCode: g.mysteryCode,
     combo: !!g.combo,
+    comboItems: g.combo ? (g.items || []) : [],
     tags: g.tags,
     label: g.label,
     // admin only

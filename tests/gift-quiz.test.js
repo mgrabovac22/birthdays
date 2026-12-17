@@ -19,6 +19,7 @@ test("quiz contains only masked options and no gift images/labels", () => {
     assert.equal(gift.label, undefined);
     assert.equal(gift.media, undefined);
     assert.equal(gift.originalFile, undefined);
+    assert.equal(gift.comboItems, undefined);
   }
   const raw = JSON.stringify(publicConfig);
   for (const name of ["Boots_best_option_brown.png", "Calvin_Klein", "Prsluk", "Polo tenisice"]) {
@@ -26,11 +27,18 @@ test("quiz contains only masked options and no gift images/labels", () => {
   }
 });
 
-test("every gift is either a standalone item or an explicitly named combo", () => {
+test("every gift is standalone, while each combo bundles two items into one mystery", () => {
   const combos = adminConfig.gifts.filter((g) => g.combo);
   const standalone = adminConfig.gifts.filter((g) => !g.combo);
   assert.equal(combos.length, 2);
   assert.equal(standalone.length, 5);
+  for (const g of combos) {
+    assert.equal(g.comboItems.length, 2, `${g.mysteryCode} must contain exactly two items`);
+    assert.equal(new Set(g.comboItems).size, 2);
+  }
+  // One mystery code per combo, never one code per item.
+  assert.equal(new Set(combos.map((g) => g.mysteryCode)).size, combos.length);
+  for (const g of standalone) assert.deepEqual(g.comboItems, []);
   for (const g of adminConfig.gifts) {
     assert.ok(g.media?.startsWith("m/"));
     assert.match(g.media, /\/[0-9a-f]{16}\.png$/);

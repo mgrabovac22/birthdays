@@ -20,6 +20,7 @@ function render() {
     if (onlyCombos && !g.combo) return false;
     if (!f) return true;
     const haystack = [g.id, g.mysteryCode, g.label, g.originalFile,
+      ...(g.comboItems || []),
       ...Object.entries(g.tags || {}).flatMap(([k, v]) => [k, String(v)])].join(" ").toLowerCase();
     return haystack.includes(f);
   });
@@ -31,8 +32,11 @@ function render() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><span class="code">${escapeHtml(g.mysteryCode)}</span></td>
-      <td><strong>${escapeHtml(g.label)}</strong><br><small>${escapeHtml(g.originalFile)}</small></td>
-      <td>${g.combo ? '<span class="pill combo">combo</span>' : '<span class="pill">zaseban</span>'}</td>
+      <td>
+        <strong>${escapeHtml(g.label)}</strong><br><small>${escapeHtml(g.originalFile)}</small>
+        ${g.combo ? `<div class="combo-items">${(g.comboItems || []).map((item) => `<span class="combo-item">${escapeHtml(item)}</span>`).join("")}</div>` : ""}
+      </td>
+      <td>${g.combo ? `<span class="pill combo">combo · ${(g.comboItems || []).length} stvari = 1 poklon</span>` : '<span class="pill">zaseban</span>'}</td>
       <td><div class="tags">${Object.entries(g.tags || {}).map(([k, v]) => `<span class="tag"><b>${escapeHtml(k)}</b>: ${escapeHtml(String(v))}</span>`).join("")}</div></td>
       <td><button class="btn ghost tiny-btn" type="button" data-media="${escapeHtml(g.media)}">prikaži</button></td>
     `;
@@ -42,15 +46,13 @@ function render() {
   rows.querySelectorAll("[data-media]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const gift = findGift(btn.dataset.media);
-      const w = window.open("", "_blank");
-      if (!w) return;
-      w.document.write(
-        `<title>${escapeHtml(gift?.mysteryCode || "Slika")}</title>` +
-        `<body style="margin:0;background:#100e16;display:grid;place-items:center;min-height:100vh">` +
-        `<img src="${escapeHtml(btn.dataset.media)}" style="max-width:92vw;max-height:92vh;border-radius:14px">` +
-        `</body>`
-      );
-      w.document.close();
+      const image = $("preview-image");
+      image.src = new URL(btn.dataset.media, document.baseURI).href;
+      image.alt = gift ? `${gift.mysteryCode} — ${gift.label}` : "Poklon";
+      $("preview-caption").textContent = gift
+        ? `${gift.mysteryCode} · ${gift.label}${gift.combo ? ` (${gift.comboItems.join(" + ")})` : ""}`
+        : "Pretpregled slike";
+      $("image-dialog").showModal();
     });
   });
 }
@@ -102,6 +104,10 @@ async function init() {
   $("search").addEventListener("input", render);
   $("only-combos").addEventListener("change", render);
   $("export").addEventListener("click", exportJson);
+  $("image-close").addEventListener("click", () => $("image-dialog").close());
+  $("image-dialog").addEventListener("click", (event) => {
+    if (event.target === $("image-dialog")) $("image-dialog").close();
+  });
 
   const params = new URLSearchParams(location.search);
   const key = params.get("key");
