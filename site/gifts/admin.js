@@ -8,8 +8,8 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function findGift(media) {
-  return data?.gifts?.find((g) => g.media === media);
+function findGift(id) {
+  return data?.gifts?.find((g) => g.id === id);
 }
 
 function render() {
@@ -19,7 +19,8 @@ function render() {
   const list = data.gifts.filter((g) => {
     if (onlyCombos && !g.combo) return false;
     if (!f) return true;
-    const haystack = [g.id, g.mysteryCode, g.label, g.originalFile,
+    const haystack = [g.id, g.mysteryCode, g.label,
+      ...(g.originalFiles || []),
       ...(g.comboItems || []),
       ...Object.entries(g.tags || {}).flatMap(([k, v]) => [k, String(v)])].join(" ").toLowerCase();
     return haystack.includes(f);
@@ -33,25 +34,29 @@ function render() {
     tr.innerHTML = `
       <td><span class="code">${escapeHtml(g.mysteryCode)}</span></td>
       <td>
-        <strong>${escapeHtml(g.label)}</strong><br><small>${escapeHtml(g.originalFile)}</small>
+        <strong>${escapeHtml(g.label)}</strong><br><small>${(g.originalFiles || []).map(escapeHtml).join(" + ")}</small>
         ${g.combo ? `<div class="combo-items">${(g.comboItems || []).map((item) => `<span class="combo-item">${escapeHtml(item)}</span>`).join("")}</div>` : ""}
       </td>
       <td>${g.combo ? `<span class="pill combo">combo · ${(g.comboItems || []).length} stvari = 1 poklon</span>` : '<span class="pill">zaseban</span>'}</td>
       <td><div class="tags">${Object.entries(g.tags || {}).map(([k, v]) => `<span class="tag"><b>${escapeHtml(k)}</b>: ${escapeHtml(String(v))}</span>`).join("")}</div></td>
-      <td><button class="btn ghost tiny-btn" type="button" data-media="${escapeHtml(g.media)}">prikaži</button></td>
+      <td><button class="btn ghost tiny-btn" type="button" data-id="${escapeHtml(g.id)}">prikaži</button></td>
     `;
     rows.appendChild(tr);
   });
 
-  rows.querySelectorAll("[data-media]").forEach((btn) => {
+  rows.querySelectorAll("[data-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const gift = findGift(btn.dataset.media);
-      const image = $("preview-image");
-      image.src = new URL(btn.dataset.media, document.baseURI).href;
-      image.alt = gift ? `${gift.mysteryCode} — ${gift.label}` : "Poklon";
-      $("preview-caption").textContent = gift
-        ? `${gift.mysteryCode} · ${gift.label}${gift.combo ? ` (${gift.comboItems.join(" + ")})` : ""}`
-        : "Pretpregled slike";
+      const gift = findGift(btn.dataset.id);
+      if (!gift) return;
+      const gallery = $("preview-images");
+      gallery.replaceChildren(...(gift.media || []).map((src) => {
+        const img = document.createElement("img");
+        img.src = new URL(src, document.baseURI).href;
+        img.alt = `${gift.mysteryCode} — ${gift.label}`;
+        return img;
+      }));
+      $("preview-caption").textContent = `${gift.mysteryCode} · ${gift.label}` +
+        (gift.combo ? ` · ${gift.comboItems.join(" + ")} = 1 poklon` : "");
       $("image-dialog").showModal();
     });
   });

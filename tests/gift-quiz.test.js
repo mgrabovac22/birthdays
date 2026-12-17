@@ -13,9 +13,9 @@ const adminConfig = JSON.parse(
 
 test("quiz contains only masked options and no gift images/labels", () => {
   assert.equal(publicConfig.questions.length, 6);
-  assert.equal(publicConfig.gifts.length, 7);
+  assert.equal(publicConfig.gifts.length, 6);
   for (const gift of publicConfig.gifts) {
-    assert.match(gift.mysteryCode, /^Mystery [A-G]$/);
+    assert.match(gift.mysteryCode, /^Mystery [A-F]$/);
     assert.equal(gift.label, undefined);
     assert.equal(gift.media, undefined);
     assert.equal(gift.originalFile, undefined);
@@ -27,21 +27,26 @@ test("quiz contains only masked options and no gift images/labels", () => {
   }
 });
 
-test("every gift is standalone, while each combo bundles two items into one mystery", () => {
+test("all _combo_1 files form one mystery with all their items together", () => {
   const combos = adminConfig.gifts.filter((g) => g.combo);
   const standalone = adminConfig.gifts.filter((g) => !g.combo);
-  assert.equal(combos.length, 2);
+  assert.equal(combos.length, 1, "combo_1 must be a single gift");
   assert.equal(standalone.length, 5);
-  for (const g of combos) {
-    assert.equal(g.comboItems.length, 2, `${g.mysteryCode} must contain exactly two items`);
-    assert.equal(new Set(g.comboItems).size, 2);
-  }
-  // One mystery code per combo, never one code per item.
-  assert.equal(new Set(combos.map((g) => g.mysteryCode)).size, combos.length);
+
+  const combo = combos[0];
+  assert.equal(combo.comboGroup, "combo_1");
+  assert.equal(combo.mysteryCode, "Mystery F");
+  assert.equal(combo.media.length, 2, "both combo_1 images stay in the same mystery");
+  assert.deepEqual(combo.originalFiles, [
+    "Sneakers_polo_combo_1.png",
+    "Vest_combo_1.png",
+  ]);
+  assert.deepEqual(combo.comboItems, ["tenisice", "polo majica", "prsluk"]);
+  assert.equal(new Set(adminConfig.gifts.map((g) => g.mysteryCode)).size, adminConfig.gifts.length);
+
   for (const g of standalone) assert.deepEqual(g.comboItems, []);
   for (const g of adminConfig.gifts) {
-    assert.ok(g.media?.startsWith("m/"));
-    assert.match(g.media, /\/[0-9a-f]{16}\.png$/);
+    for (const media of g.media) assert.match(media, /^m\/[0-9a-f]{16}\.png$/);
   }
 });
 
@@ -50,7 +55,7 @@ test("answer scoring selects one of the available mystery codes", () => {
   const scores = scoreAnswers(publicConfig, answers);
   const gift = pickGift(publicConfig, answers, scores);
   assert.ok(publicConfig.gifts.some((g) => g.id === gift.id));
-  assert.match(gift.mysteryCode, /^Mystery [A-G]$/);
+  assert.match(gift.mysteryCode, /^Mystery [A-F]$/);
   assert.deepEqual(classifyAnswer(publicConfig, 0, 0), publicConfig.questions[0].options[0].scores);
 });
 

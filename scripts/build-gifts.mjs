@@ -104,6 +104,7 @@ await mkdir(join(outDir, "api"), { recursive: true });
 
 const publicGifts = [];
 const adminGifts = [];
+const comboGroups = new Map();
 
 for (const g of cfg.gifts) {
   const src = join(giftsDir, g.file);
@@ -112,22 +113,59 @@ for (const g of cfg.gifts) {
   const mediaName = `${hashed}.png`;
   await copyFile(src, join(mediaOut, mediaName));
 
-  publicGifts.push({
+  const source = {
     id: g.id,
-    mysteryCode: g.mysteryCode,
-    combo: !!g.combo,
-    tags: g.tags,
-  });
-  adminGifts.push({
-    id: g.id,
-    mysteryCode: g.mysteryCode,
-    combo: !!g.combo,
-    comboItems: g.combo ? (g.items || []) : [],
-    tags: g.tags,
+    file: g.file,
     label: g.label,
-    // admin only
+    items: g.items || [],
     media: `m/${mediaName}`,
-    originalFile: g.file,
+    tags: g.tags || {},
+    mysteryCode: g.mysteryCode,
+  };
+
+  // Any file whose name contains _combo_1 (or _combo_N) joins that single combo.
+  const rawGroup = g.comboGroup || g.file.match(/_combo_(\d+)/i)?.[1];
+  const comboGroup = rawGroup ? String(rawGroup).replace(/^combo_/i, "") : null;
+  if (!comboGroup) {
+    publicGifts.push({ id: g.id, mysteryCode: g.mysteryCode, combo: false, tags: g.tags });
+    adminGifts.push({
+      ...source,
+      combo: false,
+      comboGroup: null,
+      comboItems: [],
+      sources: [source],
+      media: [source.media],
+      originalFiles: [source.file],
+    });
+    continue;
+  }
+  if (!comboGroups.has(comboGroup)) comboGroups.set(comboGroup, []);
+  comboGroups.get(comboGroup).push(source);
+}
+
+for (const [groupKey, sources] of comboGroups) {
+  const first = sources[0];
+  const comboItems = sources.flatMap((s) => s.items);
+  const tags = {};
+  for (const source of sources) {
+    for (const [tag, value] of Object.entries(source.tags)) {
+      if (!tags[tag]) tags[tag] = value;
+    }
+  }
+  const id = `combo_${groupKey}`;
+  publicGifts.push({ id, mysteryCode: first.mysteryCode, combo: true, tags });
+  adminGifts.push({
+    id,
+    mysteryCode: first.mysteryCode,
+    combo: true,
+    comboGroup: `combo_${groupKey}`,
+    comboItems,
+    tags,
+    label: `Combo ${groupKey}: ${comboItems.join(" + ")}`,
+    // admin only: all images in this combo stay together
+    sources,
+    media: sources.map((s) => s.media),
+    originalFiles: sources.map((s) => s.file),
   });
 }
 

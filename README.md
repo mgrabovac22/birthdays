@@ -35,11 +35,11 @@ Za testnu objavu na GitHub Pages odaberi **Publish a fictional card for today** 
 
 ## Mali kviz iznenađenja
 
-Na stranici je dostupan i **Mali kviz**. Kviz pita za osjećaj, boju, priliku i „mood“, a ne za konkretan proizvod. Korisnik na kraju vidi samo kod oblika `Mystery A` … `Mystery G`; slika, naziv poklona i mapa kodova nisu dio javnog kviza.
+Na stranici je dostupan i **Mali kviz**. Kviz pita za osjećaj, boju, priliku i „mood“, a ne za konkretan proizvod. Korisnik na kraju vidi samo kod oblika `Mystery A` … `Mystery F`; slika, naziv poklona i mapa kodova nisu dio javnog kviza.
 
 Platforma je u `site/gifts/` i `gifts/`:
 
-- `gifts/*.png` su izvorne slike poklona. Svaka slika je jedan zaseban poklon, osim unosa s `combo: true` — combo je **jedan mystery koji sadrži dvije stvari** (npr. `items: ["tenisice", "polo majica"]`). Dvije stvari dijele jedan `Mystery` kod i jednu sliku; ne prikazuju se kao dva zasebna poklona.
+- `gifts/*.png` su izvorne slike poklona. Svaka slika je jedan zaseban poklon osim ako u nazivu ima `combo_N`. Sve datoteke s istim `combo_N` automatski se spajaju u **jedan mystery** — dijele jedan kod, jedan rezultat i slike se u admin pregledu prikazuju zajedno. Trenutni `combo_1` sadrži `Sneakers_polo_combo_1.png` i `Vest_combo_1.png`, tj. tenisice, polo majicu i prsluk pod `Mystery F`. Ako dodaš još jednu sliku s `combo_1`, ulazi u isti poklon bez dodatnog koda.
 - `site/gifts/gifts.config.json` je jedino mjesto koje uređuješ: dodaj sliku, `mysteryCode`, `combo`, `items` (kod comboa dvije stavke) i tagove (`stil`, `prilika`, `boja`, `odvaznost`, `osjecaj`, `energija`). Pitanja se **generiraju iz tih tagova** pri buildu, pa ne moraš ručno pisati kviz. Koristi ista imena tagova i vrijednosti iz tablice ispod da bi nova slika automatski ušla u pitanja. Polje `adminKey` ostavi kao lokalni fallback; stvarna lozinka ide u GitHub Secret `GIFT_ADMIN_KEY`.
 - `npm run prepare:gifts` maskira slike u hashirane datoteke i priprema javni JSON za kviz (`site/gifts/api/quiz.json`). Isto se pokreće automatski pri `npm run build`.
 - Prije prve objave u GitHub repozitoriju dodaj **Settings → Secrets and variables → Actions → New repository secret** s imenom `GIFT_ADMIN_KEY` i proizvoljnom lozinkom. Workflow je već povezan na taj secret. Putanja admin stranice i mapa poklona izvode se iz te lozinke, pa se ne nalaze u javnom kodu.

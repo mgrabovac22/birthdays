@@ -49,6 +49,7 @@
       "file": "Sneakers_polo_combo_1.png",
       "label": "Tenisice + polo majica",
       "combo": true,
+      "comboGroup": "combo_1",
       "items": ["tenisice", "polo majica"],
       "mysteryCode": "Mystery F",
       "tags": { "stil": "sportsko", "prilika": "svakidan", "boja": "mix", "odvaznost": "sigurno", "osjecaj": "lagano", "energija": "svjeze" }
@@ -56,10 +57,11 @@
     {
       "id": "g7",
       "file": "Vest_combo_1.png",
-      "label": "Prsluk + drugi dio kompleta",
+      "label": "Prsluk",
       "combo": true,
-      "items": ["prsluk", "drugi dio kompleta"],
-      "mysteryCode": "Mystery G",
+      "comboGroup": "combo_1",
+      "items": ["prsluk"],
+      "mysteryCode": "Mystery F",
       "tags": { "stil": "slojevito", "prilika": "svakidan", "boja": "neutralno", "odvaznost": "srednje", "osjecaj": "udobno", "energija": "mirno" }
     }
   ]
